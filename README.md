@@ -1,6 +1,7 @@
 # TODO
 - [ ] Do we nned EMA to stabilize the training?
 # good_diffusion
+# this is just a clone of good_diffusion repo just to connect it to google_colab
 
 
 
