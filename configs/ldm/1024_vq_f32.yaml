@@ -1,0 +1,143 @@
+MODEL:
+  WEIGHTS: ''
+model:
+  target: good_diffusion.train_ldm.ldm_arch.LDMArch
+  params:
+    ckpt_path: null
+    ignore_keys: []
+    use_ema: false
+    input_keys:
+      - image
+    cond_stage_keys: null
+    use_positional_encodings: False
+    prediction_type: epsilon
+    scale_factor: 1.0
+    seq_len: 10
+    unet_config:
+      use_fp16: true
+      attention_type: QKVMemoryAttention
+      dims: 3
+      image_size: 32
+      in_channels: 64
+      out_channels: 64
+      model_channels: 224
+      attention_resolutions:
+        - 8
+        - 4
+        - 2
+      num_res_blocks: 2
+      channel_mult:
+        - 1
+        - 2
+        # - 3
+        - 4
+      num_head_channels: 32
+
+  train_scheduler:
+    target: good_diffusion.schedulers.scheduling_ddpm.DDPMScheduler
+    params:
+      num_train_timesteps: 1000
+      beta_start: 0.00085
+      beta_end: 0.0120
+      beta_schedule: scaled_linear
+      clip_sample: false
+      variance_type: fixed_small
+      steps_offset: 1
+      trained_betas: null
+  inference_scheduler:
+    target: good_diffusion.schedulers.scheduling_ddim.DDIMScheduler
+    params:
+      num_inference_steps: 50  
+first_stage_config:
+  model:
+    target: good_diffusion.train_autoencoder.autoencoder_arch.AutoEncoderArch
+    params:
+      autoencoder_type: vq
+      ckpt_path: null
+      monitor: val/rec_loss
+      embed_dim: 64
+      input_keys:
+        - image
+      ignore_keys: []
+      use_ema: false
+      autoencoder_config:
+        input_channels: 1
+        output_channels: 1
+        hidden_channels: 64
+        latent_channels: 64
+        coodbook_size: 8192
+        channel_multipliers: [1, 1, 2, 2, 4, 4]
+        num_residual_blocks: 2
+        resample_with_conv: true
+        downsample_att:  [8, 16, 32]
+        upsample_att: [8, 16, 32]
+        dropout_probability: 0.0
+        attn_type: efficient_flash
+  loss_config:
+    target: torch.nn.Identity
+loss_config:
+  null
+fsdp_config:
+  grad_scaler: true
+  inputs_dtype: bf16
+  unet:
+    sharding_strategy: NO_SHARD
+    mixed_precision:
+      param_dtype: bf16
+      reduce_dtype: bf16
+      buffer_dtype: fp32
+    fsdp_modules: null
+    activation_ckpt_modules: null
+
+train:
+  batch_size_per_gpu: 15
+  seed: 456
+  epochs: 300
+  OFFICIAL_EPOCH_LENGTH: 100 #  38k, 24 bs x 32 gpus / 400
+  accumulate_grad_batches: 1
+optim:
+  scaling_rule: linear # Number of gpus * base_lr
+  optim:
+    lr: 0.  # will be set after applying scaling rule
+    base_lr: 1.0e-06
+    weight_decay: 0
+    adamw_beta1: 0.9
+    adamw_beta2: 0.999
+    clip_grad: 0.0
+data:
+  train_dataset:
+    target: SolarBase
+    params:
+      dataset_root: ./data/
+      dataset_split: ./data/solar_test.txt
+      seq_len: 10
+  train_augmentation:
+    target: good_diffusion.datasets.augmentations.DataAugmentation
+    params:
+      image_size: 1024
+      mean: 0.5
+      std: 1.0
+
+logger:
+  checkpoint_frequency_per_epoch: 3
+  max_checkpoints_to_keep: 2
+  image_logger:
+    img_log_iter_frequency: 500
+    max_images_to_log: 4
+    clamp_log_images: true
+    rescale_log_images: true
+    save_on_local: true
+  colorizer:
+    target: good_diffusion.logger.colorize.Colorizer
+    params:
+      input_splits: [1] # or '3, 1'
+      input_colorizer: ['sdoaia193']
+      
+      conditional_splits: null
+      conditional_colorizer: null
+
+      prediction_splits: [1]
+      prediction_colorizer: ['sdoaia193',]
+
+evaluation:
+  eval_period_iterations: 1000

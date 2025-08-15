@@ -1,0 +1,18 @@
+pip install omegaconf
+pip install iopath
+pip install fvcore
+pip install matplotlib
+pip install scipy
+pip install torch torchvision torchaudio
+pip install xformers
+pip install packaging
+pip install ninja
+pip install wheel
+pip install flash-attn
+pip install wandb
+pip install tensorboard
+pip install torch_tb_profiler
+pip install sunpy
+pip install kornia
+pip install clip
+pip install transformers

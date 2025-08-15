@@ -1,0 +1,17 @@
+omegaconf
+iopath
+fvcore
+matplotlib
+scipy
+torch
+torchvision
+torchaudio
+xformers
+packaging
+ninja
+wheel
+flash-attn; platform_system == "Linux"
+wandb
+tensorboard
+torch_tb_profiler
+sunpy
